@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add `ConcurrencyRunner` with bounded optimistic-concurrency retry, `ResolveStrategy` (Retry, ClientWins, StoreWins, Merge), `RetryOptions` and typed errors with `ConflictReport`.
 - Initial project structure from the factory utility template.

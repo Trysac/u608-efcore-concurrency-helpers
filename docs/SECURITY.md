@@ -2,26 +2,24 @@
 
 ## Threat model
 
-`Trysac.EfcoreConcurrencyHelpers` is a pure library without I/O. The main risks are:
+`Trysac.EfcoreConcurrencyHelpers` is a library without its own I/O; database access is performed by the caller's `DbContext`.
 
-- **Supply chain**: a compromised NuGet package, SDK or CI action. Mitigation: base class library
-  only, every package pinned to an exact version with a committed `packages.lock.json` restored in
-  locked mode, `dotnet list package --vulnerable` (the NuGet advisory database) and OSV-Scanner over
-  the lock files in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions, the SDK pinned in `global.json`.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS validation.
-  Mitigation: the .NET analyzers (`latest-recommended`, including the security rules) and nullable
-  warnings as errors, and the factory's Semgrep rules (`.semgrep/factory-rules.yml`, `nosemgrep`
-  ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `BinaryFormatter`;
-  never start a shell with untrusted data.
+Defended:
 
-## Publishing
+- **Unbounded retry**: `MaxAttempts` is limited to 1 to 100 and invalid options throw `ArgumentOutOfRangeException`.
+- **Unretried failures**: only `DbUpdateConcurrencyException` is retried; other exceptions reach the caller at once.
+- **Silent data overwrite**: `Merge` throws `MergeConflictException` when both sides changed one column instead of picking a side.
+- **Leaking values in logs**: messages carry names and keys only; column values are on exception properties.
+- **Supply chain**: runtime dependency is EF Core relational only; packages are pinned in lock files restored in locked mode; OSV-Scanner and `dotnet list package --vulnerable` run in the gates; Dependabot updates weekly.
+- **Leaked secrets**: `gitleaks` runs locally and in CI; `.env` files are git-ignored.
 
-Releases are git tags; publishing to nuget.org needs an account and an API key, which are never
-stored in the repository.
+Not defended:
+
+- Cancellation or timing is not a security boundary; delays use the injected `TimeProvider`.
+- The library does not authenticate or authorise callers; the factory and operation decide what the context can access.
+- Connection strings and credentials are the caller's responsibility; the library never stores them.
+- Lost updates are not prevented if the entity has no concurrency token; EF Core cannot detect them then.
+- Retries for network or transient connection failures are not performed.
+- `StoreWins` and `ClientWins` overwrite data by design; the caller must choose them knowingly.
 
 To report a vulnerability, see [SECURITY.md](../SECURITY.md).

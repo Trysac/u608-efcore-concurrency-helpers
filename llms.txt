@@ -1,16 +1,15 @@
 # efcore-concurrency-helpers
 
-> Optimistic concurrency for EF Core with bounded retry, conflict resolution by strategy and a clear report of the conflicting values NuGet package `Trysac.EfcoreConcurrencyHelpers`, namespace `Trysac.EfcoreConcurrencyHelpers`, MIT
-> licensed, .NET >= 10, base class library only.
+> Optimistic concurrency for EF Core with bounded retry, conflict resolution by strategy and a clear report of the conflicting values. NuGet package `Trysac.EfcoreConcurrencyHelpers`, namespace `Trysac.EfcoreConcurrencyHelpers`, MIT licensed, .NET 10, depends on Microsoft.EntityFrameworkCore.Relational only.
 
 ## Docs
 
-- [README](README.md): problem, install, usage example
-- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
-- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
-- [Testing](docs/TESTING.md): how to run and extend the tests
+- [README](README.md): problem, install, usage example, public API
+- [Architecture](docs/ARCHITECTURE.md): components and rules
+- [Testing](docs/TESTING.md): how to run and the existing tests
+- [Security](docs/SECURITY.md): threat model
 
 ## Optional
 
 - [Stack](docs/STACK.md): tools used and discarded
-- [Changelog](CHANGELOG.md): release history
+- [Project](docs/PROJECT.md): objective, scope, effort metrics

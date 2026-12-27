@@ -1,31 +1,18 @@
 # Architecture
 
-## Purpose
+`Trysac.EfcoreConcurrencyHelpers` is a small library on top of EF Core (relational).
 
-`Trysac.EfcoreConcurrencyHelpers` is a small, dependency-free .NET library: Optimistic concurrency for EF Core with bounded retry, conflict resolution by strategy and a clear report of the conflicting values
+## Components
 
-## Shape
+- `ConcurrencyRunner.ExecuteAsync`: for each attempt it creates a context with the caller's factory, runs the operation, then calls `SaveChangesAsync` itself. The operation must not save.
+- `RetryOptions`: `MaxAttempts` (1 to 100), exponential `BaseDelay` with `Jitter`, `MaxDelay`, `Strategy`, and an injected `TimeProvider` and random source.
+- `ResolveStrategy`: `Retry` (new context, run again), `ClientWins`, `StoreWins` and `Merge`. The last three resolve inside the same attempt using the database values of the conflicting entries, then save once more.
+- `ConflictReport` and the exceptions, all deriving from `ConcurrencyHelpersException` with a stable `Code`: `ConcurrencyExhaustedException`, `MergeConflictException`, `EntityDeletedException`.
 
-```text
-caller code --> namespace Trysac.EfcoreConcurrencyHelpers (src/)
-                    |
-                    +-- static classes with pure functions; no I/O, no global mutable state
-                    +-- internal helpers (optional)
-```
+## Rules
 
-- **Public API**: every `public` type and member of the assembly. `internal` types may change
-  without a major version.
-- **Errors**: invalid input throws an `ArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `<exception>`; null arguments throw
-  `ArgumentNullException`. The library never writes to the console or exits.
-- **Side effects**: none. If a feature needs I/O, accept a `Stream`, a `TextReader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check/` is the single definition of the gates; `fabrica.json` tells the factory and CI how
-to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- A row deleted by another context is detected for every strategy and never retried.
+- Only `DbUpdateConcurrencyException` is retried; every other exception reaches the caller on the first attempt.
+- Delays use `TimeProvider.CreateTimer`, so tests inject a clock; cancellation during a delay throws `OperationCanceledException` and starts no further attempt.
+- Messages carry names and keys only, never column values; values are on the exception properties.
+- Out of scope: pessimistic locks, distributed locks, network-failure retries.
